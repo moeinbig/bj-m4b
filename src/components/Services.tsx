@@ -8,7 +8,7 @@ export default function Services() {
       <div className="wrap">
         <div className="head">
           <Eyebrow>خدمات</Eyebrow>
-          <h2 id="services-title" data-reveal>کارهایی که انجام می‌دهم</h2>
+          <h2 id="services-title" data-reveal>خدمات مشاوره و آموزش</h2>
           <p className="lead" data-reveal>هر همکاری با یک جلسه بررسی شروع می‌شود. بعد معلوم می‌شود کدام‌یک از این‌ها لازم است.</p>
         </div>
         <div className="svc-grid">

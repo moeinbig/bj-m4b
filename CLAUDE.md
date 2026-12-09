@@ -14,7 +14,7 @@ Commits from before the Vite rewrite are an older, unrelated Next.js version of 
 npm run dev      # Vite dev server on 0.0.0.0:3000 (no prerender; renders client-side)
 npm run build    # client build + SSR build + prerender into dist/
 npm start        # production server: server.js serves dist/ on 127.0.0.1:3001
-npm run lint     # tsc --noEmit (type check only; no ESLint, no tests)
+npm run lint     # tsc --noEmit (type check only)
 ```
 
 - **`npm run build` writes `dist/`, which the live site serves.** To test a build without publishing it, set `OUT_DIR`: `OUT_DIR=/tmp/somewhere npm run build`. Then serve it with `PORT=3107 DIST_DIR=/tmp/somewhere node server.js`.
@@ -26,7 +26,7 @@ npm run lint     # tsc --noEmit (type check only; no ESLint, no tests)
 - `server.js` reads `dist/` on every request, so a build publishes content immediately. Restart with `pm2 restart bj` only after editing `server.js`.
 - **CSP:** `script-src 'self'` plus a SHA-256 hash of the inline `<script>` in `index.html`. `server.js` computes the hash from the built `index.html` and recomputes it whenever that file's mtime changes. No external origins are allowed at all; fonts and images are self-hosted. Any new external resource must be added to the CSP in `server.js`.
 - **Cloudflare must not rewrite the HTML.** Its email obfuscation once replaced the email address in the prerendered markup, which breaks hydration. HTML is served with `Cache-Control: no-cache, no-transform`, and the prerender wraps `#root` in `<!--email_off-->…<!--email_on-->`. Keep both.
-- Only GET/HEAD are allowed. `/` serves the prerendered page; `/roshd` redirects to the growth check (Instagram link) and `/e` logs an event (see Counting visits); any other unknown path returns 404 with the same page. After deploying a `server.js` change, run `pm2 restart bj`. `/assets/*` is cached immutably and `/fonts/*` for 30 days.
+- GET/HEAD are allowed, plus POST /api/request for the email form. `/` serves the prerendered page; `/roshd` redirects to the growth check (Instagram link) and `/e` logs an event (see Counting visits); unknown page routes return the standalone 404 in `pages/not-found.html`. After deploying a `server.js` change, run `pm2 restart bj`. `/assets/*` is cached immutably and `/fonts/*` for 30 days.
 - Headless test helpers that use `eval` (e.g. Playwright's `waitForFunction`) are blocked by the CSP. Poll with `page.evaluate` instead.
 
 ## Architecture
@@ -37,7 +37,7 @@ npm run lint     # tsc --noEmit (type check only; no ESLint, no tests)
 
 **Logos.** `CLIENTS` logos are trimmed to their content; `h` is a per-logo display height that balances visual weight (used in the hero marquee and, ×0.85, in the timeline). `tone: "gray"` (currently unused) keeps a badge logo's own tones instead of the flat monochrome filter. The Zibafaraz file is the gem mark reduced to its line work so the flat filter shows it as an outline.
 
-**Request form (`RequestForm.tsx`, in Contact and in `RequestDialog.tsx`).** Request type (growth consulting, clinic session, private training, team training/public course, project, other), training topic when a training type is chosen, name, business, in-person/online, note. It only composes a message and opens WhatsApp or SMS (or copies it); nothing is posted or stored. Any element with `data-req="<type id>"` (e.g. the training cards) preselects the type. The header's «درخواست مشاوره» fires `bj:request`, which opens the form in a `<dialog>` with consultation preselected (without JS it is a plain link to `#request`).
+**Request form (`RequestForm.tsx`, in Contact and in `RequestDialog.tsx`).** Request type (growth consulting, clinic session, private training, team training/public course, project, other), training topic when a training type is chosen, name, business, in-person/online, note. It submits by POST /api/request to bj@kimgroup.ir, requiring either phone or email; WhatsApp, SMS, and copy remain available. The app does not persist submissions; the mail provider processes the message. Any element with `data-req="<type id>"` (e.g. the training cards) preselects the type. The header's «درخواست مشاوره» fires `bj:request`, which opens the form in a `<dialog>` with consultation preselected (without JS it is a plain link to `#request`).
 
 **Brand.** Slogan: «فضای دیجیتالتان را روشن کنید». Section labels (`Eyebrow.tsx`) carry the power symbol as the one repeated graphic motif; icons are inline Lucide paths in `Icon.tsx`. Instagram (@behzad.jam) appears in the header (hidden under 380px), the About card, Contact and the footer. The jb power mark (charcoal #232021, zereshki #8E1B32; on dark, ivory #F3EFEE with #B05F6F). `src/components/BrandMark.tsx` draws it inline (body `currentColor`, power line `var(--power)`) in the header and About card; `public/brand/` holds the bilingual lockup in both colourways (footer), the mark files and a 512 px PNG. `favicon.svg` follows the system theme; `favicon.ico`, `favicon.png` and `apple-touch-icon.png` are rendered from it. `og-bj.jpg` is the share image.
 
