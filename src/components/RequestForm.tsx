@@ -6,12 +6,16 @@ import Icon from "./Icon";
 const MODES = ["حضوری", "آنلاین", "فرقی ندارد"];
 const SOURCE_NOTE: Record<string, string> = { ig: "از اینستاگرام" };
 
-// Builds a ready-to-send message from a few choices; sending happens in the visitor's own app.
+// Offers email submission and preserves the visitor-managed messaging options.
 export default function RequestForm({ idPrefix = "req", initialType = "" }: { idPrefix?: string; initialType?: string }) {
   const [type, setType] = useState(initialType);
   const [topic, setTopic] = useState("");
   const [name, setName] = useState("");
   const [biz, setBiz] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
   const [mode, setMode] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
@@ -38,13 +42,15 @@ export default function RequestForm({ idPrefix = "req", initialType = "" }: { id
       current ? `درخواست: ${current.label}` : "",
       current?.training && topic ? `موضوع آموزش: ${topic}` : "",
       name.trim() ? `نام: ${name.trim()}` : "",
+      phone.trim() ? `شماره تماس: ${phone.trim()}` : "",
+      email.trim() ? `ایمیل: ${email.trim()}` : "",
       biz.trim() ? `کسب‌وکار: ${biz.trim()}` : "",
       mode ? `ترجیح جلسه: ${mode}` : "",
       note.trim() ? `توضیح: ${note.trim()}` : "",
       SOURCE_NOTE[src] ? `(${SOURCE_NOTE[src]})` : "",
     ];
     return lines.filter(Boolean).join("\n");
-  }, [current, topic, name, biz, mode, note, src]);
+  }, [current, topic, name, phone, email, biz, mode, note, src]);
 
   const check = () => {
     if (!type) return "نوع درخواست را انتخاب کنید.";
@@ -74,7 +80,36 @@ export default function RequestForm({ idPrefix = "req", initialType = "" }: { id
       setTimeout(() => setCopied(false), 1600);
     } catch { /* clipboard blocked: the send buttons still carry the text */ }
   };
-  const onSubmit = (e: FormEvent) => e.preventDefault();
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (sending) return;
+    setSent(false);
+    const problem = check();
+    if (problem) { setError(problem); return; }
+    const phoneDigits = phone.replace(/[۰-۹٠-٩]/g, (d) => String(d.charCodeAt(0) - (d <= "۹" ? 0x06f0 : 0x0660)));
+    if (!phone.trim() && !email.trim()) { setError("شماره تماس یا ایمیلتان را بنویسید."); return; }
+    if (phone.trim() && (!/^[+\d()\s-]+$/.test(phoneDigits) || (phoneDigits.match(/\d/g) || []).length < 8 || (phoneDigits.match(/\d/g) || []).length > 15)) {
+      setError("شماره تماس معتبر وارد کنید."); return;
+    }
+    if (email.trim() && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email.trim())) {
+      setError("نشانی ایمیل معتبر وارد کنید."); return;
+    }
+    setError("");
+    setSending(true);
+    try {
+      const response = await fetch("/api/request", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({type, name, phone, email, biz, mode, topic: current?.training ? topic : "", note, src}),
+      });
+      if (!response.ok) {
+        setError(response.status === 429 ? "درخواست‌های زیادی ارسال شده است؛ چند دقیقه دیگر دوباره تلاش کنید." : "ارسال تأیید نشد. پیش از تلاش دوباره، از طریق راه‌های تماس پیگیری کنید.");
+        return;
+      }
+      setSent(true);
+    } catch {
+      setError("وضعیت ارسال مشخص نیست. پیش از تلاش دوباره، لطفاً از طریق راه‌های تماس پیگیری کنید.");
+    } finally { setSending(false); }
+  };
 
   return (
     <form className="request glass" id={idPrefix === "req" ? "request" : `${idPrefix}-request`} onSubmit={onSubmit} noValidate aria-labelledby={`${idPrefix}-request-title`}>
@@ -104,11 +139,21 @@ export default function RequestForm({ idPrefix = "req", initialType = "" }: { id
       <div className="row">
         <label className="field">
           <span>نام و نام خانوادگی</span>
-          <input id={`${idPrefix}-name`} type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
+          <input id={`${idPrefix}-name`} type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required />
         </label>
         <label className="field">
           <span>نام کسب‌وکار <small>(اختیاری)</small></span>
-          <input id={`${idPrefix}-biz`} type="text" autoComplete="organization" value={biz} onChange={(e) => setBiz(e.target.value)} />
+          <input id={`${idPrefix}-biz`} type="text" autoComplete="organization" value={biz} onChange={(e) => setBiz(e.target.value)} maxLength={150} />
+        </label>
+      </div>
+      <div className="row">
+        <label className="field">
+          <span>شماره تماس <small>(یا ایمیل)</small></span>
+          <input id={`${idPrefix}-phone`} type="tel" autoComplete="tel" maxLength={40} value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>ایمیل <small>(یا شماره تماس)</small></span>
+          <input id={`${idPrefix}-email`} type="email" autoComplete="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
       </div>
       <fieldset>
@@ -124,11 +169,15 @@ export default function RequestForm({ idPrefix = "req", initialType = "" }: { id
       </fieldset>
       <label className="field">
         <span>توضیح کوتاه <small>(اختیاری)</small></span>
-        <textarea id={`${idPrefix}-note`} rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="در یکی دو جمله بگویید چه می‌فروشید و کجا گیر کرده‌اید." />
+        <textarea id={`${idPrefix}-note`} rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="در یکی دو جمله بگویید چه می‌فروشید و کجا گیر کرده‌اید." />
       </label>
       <p className="err" role="alert">{error}</p>
+      <p className="form-status" role="status">{sent ? "درخواست برای ارسال پذیرفته شد." : ""}</p>
       <div className="ctas">
-        <a className="btn hot" href={whatsapp(message)} target="_blank" rel="noopener" data-tagged="1" onClick={guard("wa")}>
+        <button className="btn hot" type="submit" disabled={sending}>
+          <Icon name="mail" />{sending ? "در حال ارسال…" : "ارسال درخواست"}
+        </button>
+        <a className="btn" href={whatsapp(message)} target="_blank" rel="noopener" data-tagged="1" onClick={guard("wa")}>
           <Icon name="chat" />ارسال در واتساپ
         </a>
         <a className="btn" href={sms(message)} data-tagged="1" onClick={guard("sms")}>
@@ -138,7 +187,7 @@ export default function RequestForm({ idPrefix = "req", initialType = "" }: { id
           <Icon name="copy" />{copied ? "کپی شد" : "کپی متن"}
         </button>
       </div>
-      <p className="form-note">چیزی روی سایت ذخیره نمی‌شود؛ پیام از پیام‌رسان خودتان فرستاده می‌شود.</p>
+      <p className="form-note">درخواست از طریق ایمیل برای بررسی ارسال می‌شود. می‌توانید به‌جای آن از واتساپ یا پیامک استفاده کنید.</p>
     </form>
   );
 }

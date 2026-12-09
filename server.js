@@ -2,6 +2,8 @@ import crypto from 'crypto';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
+import nodemailer from 'nodemailer';
+import {createMailFormRouter} from './mail-form.js';
 import {fileURLToPath} from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -71,7 +73,16 @@ app.use((req, res, next) => {
   next();
 });
 
-// Only GET/HEAD make sense for a static SPA.
+// SMTP credentials live only in the server environment. Never disable TLS verification.
+// Without a password the endpoint reports unavailable, rather than pretending to send.
+const mailer = process.env.SMTP_PASSWORD ? nodemailer.createTransport({
+  host: 'mail.kimgroup.ir', port: 465, secure: true,
+  auth: {user: 'bj@kimgroup.ir', pass: process.env.SMTP_PASSWORD},
+  connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 15_000,
+}) : null;
+app.use(createMailFormRouter({sendMail: mailer ? (message) => mailer.sendMail(message) : null}));
+
+// Other routes remain GET/HEAD only.
 app.use((req, res, next) => {
   if (req.method === 'GET' || req.method === 'HEAD') return next();
   res.set('Allow', 'GET, HEAD').status(405).type('text/plain').send('Method Not Allowed');

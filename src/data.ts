@@ -138,7 +138,7 @@ export const TRAINING_TOPICS: Topic[] = [
   { id: "dx", icon: "power", label: "تحول دیجیتال کسب‌وکار" },
 ];
 
-// The request form builds a ready message; nothing is stored on the site.
+// The request form submits by email or builds a message for the visitor’s own app.
 export const REQUEST_TYPES: RequestType[] = [
   { id: "growth", label: "مشاوره رشد کسب‌وکار", hint: "جلسه اول یک ساعت و رایگان" },
   { id: "clinic", label: "مشاوره کلینیکی", hint: "جلسه‌ای، برای یک مسئله مشخص" },

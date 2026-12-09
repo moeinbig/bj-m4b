@@ -272,6 +272,8 @@ main p.eyebrow, main p.kicker, main p.cta-note, main p.mini-note, main p.err, ma
 .field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .request .err { min-height: 1.2em; margin: -6px 0 0; font-size: 14px; color: var(--accent); font-weight: 700; }
 .request .ctas { margin-top: 0; }
+.request .form-status { color: var(--fg); font-size: 14px; }
+.request .form-status:empty { display: none; }
 .form-note { font-size: 13px; color: var(--muted); }
 .or { margin-top: 28px; font-size: 14px; color: var(--muted); font-weight: 700; }
 .contact .or + .ctas { margin-top: 10px; }
