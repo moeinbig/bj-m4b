@@ -1,0 +1,41 @@
+@font-face {
+  font-family: Estedad;
+  src: url('/fonts/Estedad.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #151213;
+  --fg: #f3efee;
+  --muted: #afa5a6;
+  --accent: #cf6a7f;
+  font-family: Estedad, system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f5f2f1;
+    --fg: #232021;
+    --muted: #6a6163;
+    --accent: #8e1b32;
+  }
+}
+
+body {
+  margin: 0;
+  padding: 1.25rem;
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.9;
+}
+
+main { max-inline-size: 36rem; margin: clamp(3rem, 12vh, 8rem) auto; }
+.site-name { color: var(--accent); font-weight: 700; }
+h1 { margin: 0; font-size: clamp(1.75rem, 5vw, 2.75rem); }
+p { color: var(--muted); }
+nav { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-block-start: 1.5rem; }
+a { color: var(--fg); padding-block: .5rem; text-underline-offset: .25em; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

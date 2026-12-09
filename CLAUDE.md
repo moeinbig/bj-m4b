@@ -26,7 +26,7 @@ npm run lint     # tsc --noEmit (type check only; no ESLint, no tests)
 - `server.js` reads `dist/` on every request, so a build publishes content immediately. Restart with `pm2 restart bj` only after editing `server.js`.
 - **CSP:** `script-src 'self'` plus a SHA-256 hash of the inline `<script>` in `index.html`. `server.js` computes the hash from the built `index.html` and recomputes it whenever that file's mtime changes. No external origins are allowed at all; fonts and images are self-hosted. Any new external resource must be added to the CSP in `server.js`.
 - **Cloudflare must not rewrite the HTML.** Its email obfuscation once replaced the email address in the prerendered markup, which breaks hydration. HTML is served with `Cache-Control: no-cache, no-transform`, and the prerender wraps `#root` in `<!--email_off-->…<!--email_on-->`. Keep both.
-- Only GET/HEAD are allowed. `/` serves the prerendered page; `/roshd` redirects to the growth check (Instagram link) and `/e` logs an event (see Counting visits); any other unknown path returns 404 with the same page. After deploying a `server.js` change, run `pm2 restart bj`. `/assets/*` is cached immutably and `/fonts/*` for 30 days.
+- Only GET/HEAD are allowed. `/` serves the prerendered page; `/roshd` redirects to the growth check (Instagram link) and `/e` logs an event (see Counting visits); unknown page routes return the standalone 404 in `pages/not-found.html`. After deploying a `server.js` change, run `pm2 restart bj`. `/assets/*` is cached immutably and `/fonts/*` for 30 days.
 - Headless test helpers that use `eval` (e.g. Playwright's `waitForFunction`) are blocked by the CSP. Poll with `page.evaluate` instead.
 
 ## Architecture

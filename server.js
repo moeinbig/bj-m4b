@@ -19,6 +19,7 @@ app.disable('x-powered-by');
 app.disable('etag');
 
 const indexFile = path.join(dist, 'index.html');
+const notFoundFile = path.join(__dirname, 'pages', 'not-found.html');
 
 // index.html carries one small inline script (theme + loader, runs before first paint).
 // Allow it by hash, recomputed whenever a new build replaces index.html.
@@ -130,7 +131,7 @@ app.get('/e', (req, res) => {
   res.status(204).end();
 });
 
-// One prerendered page. Anything else is a real 404 (still showing the page, so visitors aren't stranded).
+// One prerendered page. Unknown routes use a standalone 404, not the homepage.
 // no-transform: Cloudflare must not rewrite the prerendered HTML (e.g. email obfuscation),
 // or React's hydration no longer matches it.
 app.get('/', (_req, res) => {
@@ -139,7 +140,7 @@ app.get('/', (_req, res) => {
 });
 app.use((_req, res) => {
   res.setHeader('Cache-Control', 'no-cache, no-transform');
-  res.status(404).sendFile(indexFile);
+  res.status(404).sendFile(notFoundFile);
 });
 
 const server = app.listen(PORT, HOST, () => {

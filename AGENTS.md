@@ -23,7 +23,7 @@ npm run clean    # rm -rf dist .ssr
 
 - pm2 process `bj` runs `/var/www/bj/server.js`; nginx terminates TLS behind Cloudflare and proxies to localhost:3001. `server.js` reads `dist/` on every request, so a build publishes immediately. Restart (`pm2 restart bj`) only after editing `server.js`.
 - `server.js` env: `DIST_DIR`, `PORT`, `HOST`, `LOG_DIR` (defaults `./dist`, `127.0.0.1:3001`, `./logs`).
-- Only GET/HEAD allowed. `/` serves the prerendered page; `/roshd` redirects to `/?src=ig#check`; `/e?n=…` logs one JSON line to `logs/events-YYYY-MM.jsonl` (600/min global cap, no cookies/IPs); anything else returns 404 with the page. `/assets/*` cached 1y immutable, `/fonts/*` 30d, HTML `no-cache, no-transform`.
+- Only GET/HEAD allowed. `/` serves the prerendered page; `/roshd` redirects to `/?src=ig#check`; `/e?n=…` logs one JSON line to `logs/events-YYYY-MM.jsonl` (600/min global cap, no cookies/IPs); unknown page routes return the standalone 404 in `pages/not-found.html`. `/assets/*` cached 1y immutable, `/fonts/*` 30d, HTML `no-cache, no-transform`.
 - **CSP:** `script-src 'self'` plus a SHA-256 hash of the inline `<script>` in built `index.html`, recomputed on mtime change. **No external origins at all** — fonts and images are self-hosted. Any new external resource must be added to the CSP in `server.js`.
 - **Cloudflare must not rewrite the HTML** (its email obfuscation once broke hydration). HTML is served `Cache-Control: no-cache, no-transform`; prerender wraps `#root` in `<!--email_off-->…<!--email_on-->`. Keep both.
 - Headless helpers using `eval` (e.g. Playwright `waitForFunction`) are blocked by CSP. Poll with `page.evaluate` instead.
