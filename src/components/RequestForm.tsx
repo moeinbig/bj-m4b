@@ -175,7 +175,7 @@ export default function RequestForm({ idPrefix = "req", initialType = "" }: { id
       <p className="form-status" role="status">{sent ? "درخواست برای ارسال پذیرفته شد." : ""}</p>
       <div className="ctas">
         <button className="btn hot" type="submit" disabled={sending}>
-          <Icon name="mail" />{sending ? "در حال ارسال…" : "ارسال درخواست"}
+          <Icon name="mail" />{sending ? "در حال ارسال…" : "ارسال درخواست به ایمیل"}
         </button>
         <a className="btn" href={whatsapp(message)} target="_blank" rel="noopener" data-tagged="1" onClick={guard("wa")}>
           <Icon name="chat" />ارسال در واتساپ
